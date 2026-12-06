@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "MSaree Dashboard",
+    "slug": "mdsaree-dashboard",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.mdsaree.dashboard"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#8B1A1A"
+      },
+      "package": "com.mdsaree.dashboard"
+    },
+    "updates": {
+      "enabled": false
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

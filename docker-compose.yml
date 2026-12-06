@@ -1,0 +1,47 @@
+services:
+
+  api:
+    image: ${ECR_REGISTRY:-mdsaree-api}:${IMAGE_TAG:-latest}
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file: backend/.env
+    volumes:
+      - /opt/api-data/uploads:/app/uploads
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  db:
+    image: postgres:16-alpine
+    restart: always
+    env_file: backend/.env
+    environment:
+      POSTGRES_DB: msapi_prod
+      POSTGRES_USER: msapi
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - /opt/api-data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U msapi -d msapi_prod"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: >
+      postgres
+        -c shared_buffers=256MB
+        -c max_connections=50
+        -c work_mem=4MB
+        -c maintenance_work_mem=64MB
+        -c effective_cache_size=1GB
+        -c log_min_duration_statement=500
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"

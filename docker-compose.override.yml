@@ -1,0 +1,32 @@
+# Auto-merged by `docker compose` locally — NOT present on EC2.
+# Swaps production settings for local development.
+
+services:
+
+  api:
+    build:
+      context: backend
+      dockerfile: Dockerfile
+    image: mdsaree-api:dev
+    volumes:
+      - ./backend:/app          # live reload
+    command: >
+      uvicorn app.main:app
+        --host 0.0.0.0
+        --port 8000
+        --reload
+    environment:
+      ENVIRONMENT: development
+      LOG_LEVEL: debug
+
+  db:
+    ports:
+      - "5433:5432"             # expose locally for psql / pgAdmin
+    environment:
+      POSTGRES_DB: msapi_dev
+    command: postgres           # no tuning flags locally
+    volumes:
+      - api_db_dev:/var/lib/postgresql/data
+
+volumes:
+  api_db_dev:
