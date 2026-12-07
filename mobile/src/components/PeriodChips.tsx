@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { ScrollView, Text, TouchableOpacity } from 'react-native';
 import type { Period } from '../api/endpoints';
 
@@ -17,11 +17,8 @@ interface Props {
 }
 
 export function PeriodChips({ value, onChange }: Props) {
-  const scrollRef = useRef<ScrollView>(null);
-
   return (
     <ScrollView
-      ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerClassName="px-4 py-3 gap-2"

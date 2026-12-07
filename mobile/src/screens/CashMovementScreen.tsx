@@ -91,7 +91,6 @@ export function CashMovementScreen() {
 
               {/* Net */}
               <View className={`mx-4 mt-3 rounded-2xl p-4 border ${netPositive ? 'bg-up-bg border-up' : 'bg-down-bg border-down'}`}
-                style={{ borderOpacity: 0.2 }}
               >
                 <Text className={`text-caption font-medium mb-1 ${netPositive ? 'text-up' : 'text-down'}`}>
                   Net Cash Flow

@@ -51,7 +51,6 @@ export function SettingsScreen() {
         {/* Sign out */}
         <TouchableOpacity
           className="bg-down-bg rounded-2xl border border-down p-4 flex-row items-center"
-          style={{ borderOpacity: 0.3 }}
           onPress={handleLogout}
           activeOpacity={0.75}
         >
