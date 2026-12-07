@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     odoo_base_url: str
     odoo_api_key: str
     odoo_db: str = "prod"
+    odoo_login: str = "admin"
 
     # App
     environment: str = "production"

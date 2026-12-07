@@ -17,6 +17,7 @@ async def lifespan(app: FastAPI):
         base_url=settings.odoo_base_url,
         api_key=settings.odoo_api_key,
         db=settings.odoo_db,
+        login=settings.odoo_login,
     )
     await odoo.start()
     app.state.odoo = odoo
