@@ -90,8 +90,8 @@ function PersonCard({ sp, rank, topRevenue }: { sp: SalespersonStat; rank: numbe
     .map(w => w.charAt(0).toUpperCase())
     .join('');
 
-  const rankColors = ['bg-gold', 'bg-ink-faint', 'bg-down'] as const;
-  const avatarBg = rank <= 3 ? rankColors[rank - 1] : 'bg-brand-muted';
+  const rankColors = ['bg-gold', 'bg-ink-muted', 'bg-brand-muted'] as const;
+  const avatarBg = rank <= 3 ? rankColors[rank - 1] : 'bg-line';
 
   return (
     <View className="bg-surface rounded-2xl border border-line p-4">

@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Claude Code — settings.local.json may contain allowed commands with secrets
+.claude/settings.local.json
+
 # OS
 .DS_Store
 Thumbs.db

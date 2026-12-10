@@ -244,7 +244,6 @@ async def get_inventory(odoo: OdooClient, threshold: int = 5) -> InventoryRespon
         [[["available_in_pos", "=", True], ["active", "=", True]]],
         {
             "fields": ["id", "name", "default_code", "qty_available", "uom_id"],
-            "order": "qty_available asc",
         },
     )
 
@@ -262,6 +261,8 @@ async def get_inventory(odoo: OdooClient, threshold: int = 5) -> InventoryRespon
             is_low_stock=0 < qty <= threshold,
             is_out_of_stock=qty <= 0,
         ))
+
+    items.sort(key=lambda x: x.qty_available)
 
     out_of_stock = sum(1 for i in items if i.is_out_of_stock)
     low_stock = sum(1 for i in items if i.is_low_stock)

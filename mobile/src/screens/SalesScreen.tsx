@@ -6,12 +6,18 @@ import { DashboardAPI } from '../api/endpoints';
 import type { SalesSummary, TopProductsResponse } from '../api/types';
 import { ChangeChip } from '../components/ChangeChip';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { MetricCard } from '../components/MetricCard';
-import { MetricHero } from '../components/MetricHero';
 import { PeriodChips } from '../components/PeriodChips';
-import { SectionHeader } from '../components/SectionHeader';
 import { C } from '../tokens';
 import { errorMessage, fDate, fKWD } from '../utils/format';
+
+const PERIOD_LABEL: Record<Period, string> = {
+  today: "Today's Revenue",
+  yesterday: "Yesterday's Revenue",
+  week: 'This Week Revenue',
+  last_week: 'Last Week Revenue',
+  month: 'This Month Revenue',
+  last_month: 'Last Month Revenue',
+};
 
 export function SalesScreen() {
   const [period, setPeriod] = useState<Period>('today');
@@ -40,22 +46,17 @@ export function SalesScreen() {
   useEffect(() => { load(period); }, [period, load]);
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas" edges={['bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.canvas }} edges={['bottom']}>
       <PeriodChips value={period} onChange={p => { setPeriod(p); }} />
 
-      {sales != null && (
-        <Text className="text-caption text-ink-faint text-center mb-1">
-          {fDate(sales.date_from)} — {fDate(sales.date_to)}
-        </Text>
-      )}
-
       {!sales && loading ? (
-        <View className="flex-1 items-center justify-center">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator size="large" color={C.brand} />
         </View>
       ) : (
         <ScrollView
-          contentContainerClassName="pb-6"
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: 32 }}
           refreshControl={
             <RefreshControl
               refreshing={loading}
@@ -69,61 +70,95 @@ export function SalesScreen() {
             <ErrorBanner message={err} onRetry={() => load(period)} />
           ) : sales != null ? (
             <>
-              {/* Revenue hero */}
-              <View className="bg-surface mx-4 mt-2 rounded-2xl border border-line overflow-hidden">
-                <MetricHero
-                  label="Total Revenue"
-                  value={fKWD(sales.total_revenue)}
-                  change={<ChangeChip value={sales.vs_previous.revenue_change_pct} />}
-                />
+              {/* Revenue hero — on canvas like Dashboard */}
+              <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: C.inkFaint, letterSpacing: 1, textTransform: 'uppercase' }}>
+                    {PERIOD_LABEL[period]}
+                  </Text>
+                  <ChangeChip value={sales.vs_previous.revenue_change_pct} />
+                </View>
+                <Text style={{ fontSize: 36, fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'], lineHeight: 42 }}>
+                  {fKWD(sales.total_revenue)}
+                </Text>
+                <Text style={{ fontSize: 13, color: C.inkFaint, marginTop: 4 }}>
+                  {sales.order_count} orders · {fKWD(sales.avg_order_value)} avg
+                </Text>
+                <Text style={{ fontSize: 11, color: C.inkFaint, marginTop: 2 }}>
+                  {fDate(sales.date_from)} — {fDate(sales.date_to)}
+                </Text>
               </View>
 
-              {/* Orders + Avg */}
-              <View className="flex-row mx-3 mt-3">
-                <MetricCard
-                  label="Orders"
-                  value={String(sales.order_count)}
-                  sub={<ChangeChip value={sales.vs_previous.order_count_change_pct} />}
-                />
-                <MetricCard
-                  label="Avg Order"
-                  value={fKWD(sales.avg_order_value)}
-                />
+              {/* Orders + Avg Order tinted cards */}
+              <View style={{ flexDirection: 'row', marginHorizontal: 16, gap: 10, marginBottom: 16 }}>
+                <View style={{ flex: 1, backgroundColor: C.brandSubtle, borderRadius: 16, padding: 14 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: C.brandMuted, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>
+                    ORDERS
+                  </Text>
+                  <Text style={{ fontSize: 28, fontWeight: '700', color: C.brand, fontVariant: ['tabular-nums'] }}>
+                    {sales.order_count}
+                  </Text>
+                  <View style={{ marginTop: 4 }}>
+                    <ChangeChip value={sales.vs_previous.order_count_change_pct} />
+                  </View>
+                </View>
+                <View style={{ flex: 1, backgroundColor: C.goldSubtle, borderRadius: 16, padding: 14 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: C.gold, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>
+                    AVG ORDER
+                  </Text>
+                  <Text style={{ fontSize: 28, fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
+                    {fKWD(sales.avg_order_value)}
+                  </Text>
+                </View>
               </View>
 
               {/* Top Products */}
               {products != null && products.products.length > 0 && (
-                <View className="bg-surface mx-4 mt-3 rounded-2xl border border-line overflow-hidden">
-                  <SectionHeader label="Top Products" />
+                <View style={{ backgroundColor: C.surface, marginHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+                  <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.lineSubtle }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: C.inkFaint, letterSpacing: 1, textTransform: 'uppercase' }}>
+                      TOP PRODUCTS
+                    </Text>
+                  </View>
                   {products.products.map((p, i) => (
                     <View
                       key={p.product_id}
-                      className="flex-row items-center px-4 py-3 border-b border-line-subtle"
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        paddingHorizontal: 16,
+                        paddingVertical: 12,
+                        borderBottomWidth: i < products.products.length - 1 ? 1 : 0,
+                        borderBottomColor: C.lineSubtle,
+                      }}
                     >
-                      <Text className="text-micro font-bold text-ink-faint w-5 mr-3 text-center">
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: C.inkFaint, width: 20, textAlign: 'center', marginRight: 12 }}>
                         {i + 1}
                       </Text>
-                      <View className="flex-1 mr-3">
-                        <Text className="text-label text-ink mb-1.5" numberOfLines={1}>
+                      <View style={{ flex: 1, marginRight: 12 }}>
+                        <Text style={{ fontSize: 13, color: C.ink, marginBottom: 6 }} numberOfLines={1}>
                           {p.product_name}
                         </Text>
-                        <View className="h-1 bg-line-subtle rounded-full overflow-hidden">
-                          <View
-                            className="h-1 bg-brand rounded-full"
-                            style={{ width: `${Math.min(p.revenue_pct, 100)}%` }}
-                          />
+                        <View style={{ height: 4, backgroundColor: C.lineSubtle, borderRadius: 2, overflow: 'hidden' }}>
+                          <View style={{ height: 4, backgroundColor: C.brand, borderRadius: 2, width: `${Math.min(p.revenue_pct, 100)}%` }} />
                         </View>
                       </View>
-                      <View className="items-end">
-                        <Text className="text-label font-semibold text-ink" style={{ fontVariant: ['tabular-nums'] }}>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink, fontVariant: ['tabular-nums'] }}>
                           {fKWD(p.revenue)}
                         </Text>
-                        <Text className="text-caption text-ink-faint mt-0.5">
+                        <Text style={{ fontSize: 11, color: C.inkFaint, marginTop: 2 }}>
                           {p.revenue_pct.toFixed(1)}%
                         </Text>
                       </View>
                     </View>
                   ))}
+                </View>
+              )}
+
+              {products != null && products.products.length === 0 && (
+                <View style={{ alignItems: 'center', paddingVertical: 32 }}>
+                  <Text style={{ fontSize: 15, color: C.inkFaint }}>No sales this period</Text>
                 </View>
               )}
             </>

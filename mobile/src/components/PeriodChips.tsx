@@ -21,7 +21,8 @@ export function PeriodChips({ value, onChange }: Props) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerClassName="px-4 py-3 gap-2"
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10, gap: 8, alignItems: 'center' }}
     >
       {PERIODS.map(p => {
         const active = p.key === value;

@@ -61,7 +61,7 @@ export function LoginScreen() {
             className="border border-line rounded-xl px-3.5 py-3 text-body text-ink bg-canvas mb-4"
             value={email}
             onChangeText={setEmail}
-            placeholder="owner@example.com"
+            placeholder="your@email.com"
             placeholderTextColor={C.inkFaint}
             keyboardType="email-address"
             autoCapitalize="none"

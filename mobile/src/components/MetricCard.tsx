@@ -18,6 +18,7 @@ export function MetricCard({ label, value, sub, accent = false }: Props) {
         className={`text-display font-bold ${accent ? 'text-brand' : 'text-ink'}`}
         numberOfLines={1}
         adjustsFontSizeToFit
+        style={{ fontVariant: ['tabular-nums'] }}
       >
         {value}
       </Text>
