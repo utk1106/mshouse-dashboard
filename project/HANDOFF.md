@@ -1,100 +1,66 @@
 # Mohammadi Saree House — Agent Handoff
 
-**Updated:** 2026-12-29 15:10 UTC
+**Updated:** 2026-12-29 15:30 UTC
 
 ## Latest Claude response
 
-# Milestone 3: Odoo discovery and read-only app design
+# Production Odoo discovery: connection readiness
 
-**Status: draft for owner approval, 2026-12-29.** No application code or Odoo setting was changed, and no Odoo server was contacted. Findings come from Odoo source code, the shop's module source and the 5 December server inspection.
+**Status, 2026-12-29: not connected yet, login details needed.** The production Odoo server is reachable, but the development computer has no Odoo login details. No live models were inspected and no live fields were discovered. The only request to production was one load of the public login page. No application code, Odoo records or permissions were changed.
 
-**Still missing:** `business_management_app_overview.pdf` isn't in the project or the usual folders on the development computer. Feature mapping and acceptance criteria follow the seven approved areas and stay provisional until it arrives.
+The product owner has approved connecting to production for read-only discovery.
 
-## Main findings
+## Connection status
 
-1. **A new Odoo user can get manager rights by default.** Several installed modules add their manager group to Odoo's new-user template. The app's account must have its groups set explicitly and checked.
-2. **Odoo's standard groups can't give read-only access to till payments.** A small custom group is needed.
-3. **"Net Cash" on the dashboard is wrong.** It is sales minus vendor bills, not cash.
-4. **Expenses are incomplete.** Company-paid expenses are missing, and stock purchases are mixed with running costs.
-5. **Khata can use Odoo's own balances,** replacing about 75 lines of our calculation.
-6. **Our Odoo client accepts any method,** including writes. Nothing sends a write today, but it needs a hard read-only limit.
-
-## Deliverables
-
-The detailed files are on the development computer and are not included in this handoff.
-
-| # | Deliverable | File in `project/discovery/` |
-|---|---|---|
-| 1 | Sanitized export specification | `EXPORT_SPEC.md` |
-| 2, 3 | Model, field and module inventory | `ODOO_DISCOVERY.md`, sections 1 and 2 |
-| 4 | Feature-to-model mapping | `APP_DESIGN.md` |
-| 5 | Read-only security group | `READONLY_ACCESS.md` |
-| 6, 7 | API design and screen mapping | `APP_DESIGN.md` |
-| 8 | Data gaps | `APP_DESIGN.md` |
-| 9, 10 | Roadmap, tests and reconciliation | `APP_DESIGN.md` |
-
-Items 2 and 3 are from source code. The export must confirm them against the real database.
-
-## Export request, in short
-
-- One closed week, Monday to Sunday in Kuwait time, taken from an offline, neutralized copy. Never from the live shop.
-- 19 models, plus module versions, field definitions and Odoo's own control totals.
-- 10 customers and 10 suppliers with full ledger history, and 13 awkward examples such as refunds, split payments and credit notes.
-- IDs replaced consistently. Names, phone numbers, notes and barcodes removed. Amounts, dates and payment method names kept.
-- The file is still confidential. Don't put it in Git or an AI chat.
-
-## Proposed Odoo group, for approval
-
-**Dashboard API (read only)** includes Odoo's read-only accounting group and adds:
-
-| Change | Models | Detail |
-|---|---|---|
-| Read access | `pos.order`, `pos.order.line`, `pos.payment`, `pos.payment.method`, `stock.move` | Read only |
-| Rule: see all expenses | `hr.expense`, `hr.expense.sheet` | This group, read only |
-| Rule: block create, write, delete | `hr.expense`, `hr.expense.sheet`, `stock.move.line`, `product.document`, `procurement.group` | Global rule that affects only this group |
-
-- The block is needed because Odoo lets every internal user change these records.
-- **Risk:** the blocking rule is evaluated for all staff, so a mistake could stop their work. Test on a copy first.
-- The account can still change its own settings and upload loose attachments. Other modules may allow more, which needs a check on the real database.
-
-## Design
-
-| Area | Odoo source | Endpoint |
-|---|---|---|
-| Dashboard | All below | `/summary` |
-| Sales and salespeople | `pos.order` | `/sales`, `/sales/products`, `/sales/salespeople` |
-| Cash and KNET | `pos.payment`, `account.payment` | `/money` |
-| Stock purchases | Goods lines on supplier bills | `/expenses` |
-| Running costs | Other bill lines, plus company-paid `hr.expense` | `/expenses` |
-| Khata | `res.partner` balances, `account.move.line` history | `/khata/customers`, `/khata/suppliers`, `/khata/{partner_id}` |
-| Products and stock | `product.product`, `stock.quant` | `/products` |
-| PDF reports | Data already on screen | None |
-
-Five tabs: Home, Sales, Money, Khata, Stock. PostgreSQL holds logins, tokens and settings only.
-
-## Agents
-
-| Agent | Result |
+| Check | Result |
 |---|---|
-| Antigravity | Found that stock quantities need an extra read permission |
-| Codex | Found the default manager-group risk and more records to block |
-| Claude Sonnet | Mapped screens to endpoints; found the "Net Cash" error and fields whose removal would crash screens |
-| Claude Haiku | Wrote acceptance criteria from the seven areas, because the PDF is missing |
+| Server and HTTPS | Working: login page loads, certificate valid |
+| Sign-in method in our code | Correct: only `/web/session/authenticate` and `/web/dataset/call_kw` |
+| Password handling in our code | Password is masked, HTTPS is required and the `admin` login is refused |
+| Login details | **Missing:** the local, Git-ignored configuration file doesn't exist |
+| `api-bridge` account in Odoo | **Unknown:** can't be checked without signing in. No project document confirms it was created |
 
-**One correction to Haiku's criteria:** it leaves out change lines from cash received. They are negative amounts, so leaving them out would overstate cash.
+## What is needed
 
-## Unresolved
+1. **The `api-bridge` account.** If it doesn't exist, the Odoo administrator must create it.
+   - **Groups:** remove the default groups, which can include manager rights. Give it only Odoo's read-only accounting group.
+   - **Sign-in:** a strong, unique password. The client can't sign in with two-factor authentication on.
+2. **The login details,** entered by the owner in the local configuration file. Never in chat, source code or logs.
+3. **The Odoo version and installed modules list,** exported by an administrator. Only administrators can read the modules list.
 
-- Contents of the product PDF.
-- Which payment method is KNET, and whether pay-later is used.
-- Whether stock tracking is on, and whether goods bills always name a product.
-- How to separate till cash put in or taken out from cash sales.
+## What that account could read
+
+Based on Odoo's source code. The first run will confirm it.
+
+| Data | Read-only accounting group | Also needs the custom read-only group |
+|---|---|---|
+| Bills, invoices, Khata, other payments | Yes | |
+| Customers, suppliers, products, stock by location | Yes | |
+| Till orders, till payments, payment methods | | Yes |
+| All staff expenses, total stock per product | | Yes |
+
+**Payment methods and sales have to wait for the custom group.** Odoo's standard till group would open them, but it also allows changes, so it isn't recommended. The custom group should be tested on a copy before an administrator installs it.
+
+## Work completed
+
+Added `scripts/odoo-discovery.py`, separate from the app. It isn't committed.
+
+- It sends one small request at a time and refuses any method or model outside a fixed read-only list.
+- It prints field names, record counts and payment method names, but no customer details, amounts or passwords.
+- **Tested** against a local stand-in only, including refused access, a wrong password and blocked write attempts. It hasn't run against real Odoo.
+
+## Unresolved gaps
+
+- Whether `api-bridge` exists, and which groups it has.
+- The custom read-only group is a proposal only. It hasn't been approved for installation, tested or installed.
+- Which payment method is KNET, whether pay-later is used, whether stock tracking is on, and whether goods bills always name a product.
+- The product PDF, `business_management_app_overview.pdf`, is still missing.
 
 ## Next steps
 
-1. Owner supplies the PDF.
-2. Owner approves the export specification and sends it to the Odoo administrator.
-3. Owner approves the group for testing on a copy.
-4. Finalize the design against the PDF and the export, then ask for approval to start coding.
+1. The owner provides the account and enters the login details locally.
+2. Run the field and access check, about 30 small requests, then the 7-day record counts, about 13. Outside shop hours is best.
+3. After testing on a copy, an administrator installs the custom group. Then inspect sales and payments.
+4. Map the real fields to the app features and recommend the simplest implementation for review. No application code changes before that review.
 
-*Publishing note: approval to send this report does not approve the export specification, the Odoo group or the app design. The report is pushed after this response ends, so delivery can't be confirmed here.*
+*Publishing note: this report is pushed after this response ends, so delivery can't be confirmed here.*
