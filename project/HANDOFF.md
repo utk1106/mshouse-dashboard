@@ -1,66 +1,50 @@
 # Mohammadi Saree House — Agent Handoff
 
-**Updated:** 2026-12-29 15:30 UTC
+**Updated:** 2026-12-29 17:07 UTC
 
 ## Latest Claude response
 
-# Production Odoo discovery: connection readiness
+# Production Odoo database name
 
-**Status, 2026-12-29: not connected yet, login details needed.** The production Odoo server is reachable, but the development computer has no Odoo login details. No live models were inspected and no live fields were discovered. The only request to production was one load of the public login page. No application code, Odoo records or permissions were changed.
+**Status, 2026-12-29: identified. The production database name is `prod`.** The evidence is project documentation and deployment files. It hasn't been confirmed on the live server today. For the integration, the setting is `ODOO_DB=prod`.
 
-The product owner has approved connecting to production for read-only discovery.
+## Evidence
 
-## Connection status
-
-| Check | Result |
+| Source | What it shows |
 |---|---|
-| Server and HTTPS | Working: login page loads, certificate valid |
-| Sign-in method in our code | Correct: only `/web/session/authenticate` and `/web/dataset/call_kw` |
-| Password handling in our code | Password is masked, HTTPS is required and the `admin` login is refused |
-| Login details | **Missing:** the local, Git-ignored configuration file doesn't exist |
-| `api-bridge` account in Odoo | **Unknown:** can't be checked without signing in. No project document confirms it was created |
+| Server inspection on 5 December (`docs/aws-odoo-discovery.md`) | `prod` is the live database, alongside two test databases. The live address serves only `prod` |
+| Project notes (`.claude/memory/project-odoo-infra.md`) | `prod` is marked as live |
+| Shop's Odoo repository (`odoo.conf`) | `dbfilter = ^(prod\|test_.*)$` |
+| Shop's Odoo repository (`docs/ops/test-databases.md`) | The live address serves `prod` only |
 
-## What is needed
+## How the database is selected
 
-1. **The `api-bridge` account.** If it doesn't exist, the Odoo administrator must create it.
-   - **Groups:** remove the default groups, which can include manager rights. Give it only Odoo's read-only accounting group.
-   - **Sign-in:** a strong, unique password. The client can't sign in with two-factor authentication on.
-2. **The login details,** entered by the owner in the local configuration file. Never in chat, source code or logs.
-3. **The Odoo version and installed modules list,** exported by an administrator. Only administrators can read the modules list.
-
-## What that account could read
-
-Based on Odoo's source code. The first run will confirm it.
-
-| Data | Read-only accounting group | Also needs the custom read-only group |
-|---|---|---|
-| Bills, invoices, Khata, other payments | Yes | |
-| Customers, suppliers, products, stock by location | Yes | |
-| Till orders, till payments, payment methods | | Yes |
-| All staff expenses, total stock per product | | Yes |
-
-**Payment methods and sales have to wait for the custom group.** Odoo's standard till group would open them, but it also allows changes, so it isn't recommended. The custom group should be tested on a copy before an administrator installs it.
+- **`dbfilter`, in two layers.** `odoo.conf` allows `prod` and `test_*`. Nginx then sends a header, applied by the `dbfilter_from_header` module, which narrows the live address to the exact name `prod`.
+- **`db_name` isn't set** in the repository's `odoo.conf`, and isn't among the settings recorded in the server inspection.
+- **`POSTGRES_DB=odoo` is not the answer.** It appears in the Odoo repository's `.env.example`, but the live address wouldn't serve a database with that name.
 
 ## Work completed
 
-Added `scripts/odoo-discovery.py`, separate from the app. It isn't committed.
+- Read the project notes, deployment documents and the shop's Odoo repository.
+- **Files changed:** none, apart from this handoff report.
+- **Tests:** none needed. No code changed.
+- No requests were made to the server for this task. No database queries were run.
 
-- It sends one small request at a time and refuses any method or model outside a fixed read-only list.
-- It prints field names, record counts and payment method names, but no customer details, amounts or passwords.
-- **Tested** against a local stand-in only, including refused access, a wrong password and blocked write attempts. It hasn't run against real Odoo.
+## Not checked
 
-## Unresolved gaps
+AWS CLI isn't installed or configured in the development environment, so the name couldn't be compared with the server's current files. The first successful `api-bridge` sign-in will confirm it.
 
-- Whether `api-bridge` exists, and which groups it has.
-- The custom read-only group is a proposal only. It hasn't been approved for installation, tested or installed.
-- Which payment method is KNET, whether pay-later is used, whether stock tracking is on, and whether goods bills always name a product.
+## Unresolved
+
+- Whether the `api-bridge` account exists in Odoo, and which groups it has.
+- The login details haven't been entered in the local, Git-ignored configuration file.
+- The custom read-only group for till data is a proposal only. It hasn't been tested or installed.
 - The product PDF, `business_management_app_overview.pdf`, is still missing.
 
 ## Next steps
 
-1. The owner provides the account and enters the login details locally.
-2. Run the field and access check, about 30 small requests, then the 7-day record counts, about 13. Outside shop hours is best.
-3. After testing on a copy, an administrator installs the custom group. Then inspect sales and payments.
-4. Map the real fields to the app features and recommend the simplest implementation for review. No application code changes before that review.
+1. The owner confirms or arranges the `api-bridge` account, with its default groups removed and only the read-only accounting group added.
+2. The owner enters the login details locally, with `ODOO_DB=prod`. Never in chat, source code or logs.
+3. Run the read-only field and access check, outside shop hours if possible.
 
 *Publishing note: this report is pushed after this response ends, so delivery can't be confirmed here.*
