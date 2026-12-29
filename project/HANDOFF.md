@@ -1,44 +1,83 @@
 # Mohammadi Saree House — Agent Handoff
 
-**Updated:** 2026-12-29 13:57 UTC
+**Updated:** 2026-12-29 14:17 UTC
 
 ## Latest Claude response
 
-# Handoff: Milestone 1, Odoo 18 integration (2026-12-29)
+# Handoff: consolidated agent report, Odoo 18 integration (2026-12-29)
 
-**Status:** the code is finished, but it has only run against mocked Odoo responses, never a real Odoo server. The changes are uncommitted on the local branch `feature/odoo-session-integration`, so they can't be reviewed on GitHub yet. Production Odoo wasn't contacted, no cloud resources were created, and no mobile screens changed.
+**The Odoo integration isn't ready for a test against a real database.** The code passes its 54 tests, but three dashboard definitions are wrong or undecided, and nothing yet stops a test run from pointing at production.
 
-## Work completed
-- **Login:** replaced the old Odoo client with session login through a dedicated non-admin account. It renews expired sessions, retries only read requests, and pauses after a rejected login.
-- **Secrets:** the password is masked and kept out of logs. The app refuses the `admin` login, an empty password, or plain HTTP to a remote server.
-- **Sales:** count paid, done and invoiced orders. Only done orders counted before.
-- **Cash out:** uses the real Odoo 18 payment states. It was always zero before.
-- **Currency:** bills, expenses, ledgers and cash out use KWD amounts, so foreign-currency bills no longer distort totals.
-- **Totals and paging:** bill and ledger totals cover every record, with optional paging.
-- **Salespeople:** sales go to the salesperson chosen at the till, not the till login. Sales with none appear as "Unassigned".
-- **Dates:** reports use Kuwait calendar days.
+The changes reviewed are uncommitted on the local branch `feature/odoo-session-integration`, so they can't be viewed on GitHub yet. No agent connected to Odoo or changed application code. "Checked" means Claude Opus compared the claim with the code or the public Odoo 18.0 source while consolidating.
 
-## Files changed
-- **Backend (`backend/app/`):** `odoo/client.py`, `odoo/exceptions.py`, `config.py`, `main.py`, and `service.py`, `router.py` and `schemas.py` in `dashboard/`
-- **Settings template:** `backend/.env.example`
-- **Tests (`backend/tests/`):** new `fake_odoo.py`, `test_calculations.py`, `test_config.py` and `test_odoo_client.py`; updated `conftest.py` and `test_dashboard.py`
-- **Docs:** `docs/deployment-architecture.md` and `.claude/memory/project-new-stack.md`
+## Report completeness
 
-## Tests and failures
-- All 54 backend tests pass, with no known failures.
-- 16 of the 19 new calculation tests fail on the original code, which confirms they catch the old bugs.
-- Field names and states were checked against the public Odoo 18 source and the custom module repo, not a running database. The repo's salesperson module is one patch version newer than the version documented as deployed.
+| Agent | Task | Complete? | Limits |
+|---|---|---|---|
+| Codex | Code review | Yes | Ran no tests |
+| Antigravity | Odoo 18 payment research | Yes | Used web search results; could not open the Odoo source |
+| Claude Sonnet | Test audit | Yes | Ran the 54 tests and its own probe scripts |
+| Claude Haiku | Business definitions | Yes | Read the code only |
 
-## Unresolved questions
-1. Should cash in include pay-later sales and exclude customer invoice payments taken at the till? It does now.
-2. Should expenses include those entered in Odoo's Expenses app? Only vendor bills count now.
-3. Should refunds and credit notes reduce expenses and ledger balances? They don't now.
-4. Should "this month" compare with the same days last month? It now compares with the whole of last month.
+## Findings
+
+### Fix before trusting the figures
+1. **Blocked invoices are missing from the ledgers (Codex, Medium; checked).** Odoo 18 lets a user mark an unpaid invoice as `blocked`. The ledgers count only `not_paid` and `partial`, so blocked balances drop out of the receivable, payable and overdue totals. Blocked vendor bills are also never flagged overdue. No test covers this.
+2. **Cash in is sales value, not money received (Haiku, Sonnet, Antigravity; checked).** It includes pay-later sales and leaves out invoice payments taken at the till.
+3. **Credit notes are ignored (Haiku, Sonnet; checked).** Expenses and both ledgers are overstated when one exists.
+4. **"This month" is compared with the whole of last month (Haiku, Sonnet; checked).** With identical daily sales, 2 December shows -93.3%.
+
+### Smaller issues (Sonnet)
+- Cash out includes every outgoing payment, customer refunds included, though the code describes it as vendor payments (checked).
+- Top-product percentages are shares of the listed products, not of all sales (checked).
+- Payment counts include change given, though the amounts are right.
+- Services sold at the till can show as out of stock.
+- Today's part-day figures are compared with a full day (checked).
+
+### Antigravity's Odoo 18 compatibility concerns
+
+| Concern | Result |
+|---|---|
+| Payments have their own states: draft, in process, paid, canceled, rejected | Confirmed. The code already uses them |
+| `blocked` is a valid invoice payment state | Confirmed. Supports Codex's finding |
+| A payment can exist without a journal entry, leaving the bill showing as unpaid | Plausible. Cash out could then include a payment whose bill still shows as owed. Depends on journal setup |
+| Change is stored as a separate negative payment line | Confirmed. Keep those lines when summing cash |
+| Pay-later payment lines are not money received | Confirmed. That method type has no journal |
+| Internal-transfer pairing was removed | Partly wrong. The checkbox is gone, but the `paired_internal_transfer_payment_id` field is still in the 18.0 source |
+| Early Odoo 18 builds mislinked grouped payments | Not checked. The code doesn't use that link |
+| How Expenses-app entries are posted | Unresolved. Its sources conflicted |
+
+## Disagreements
+
+| Topic | Positions | Assessment |
+|---|---|---|
+| Readiness | Codex: one Medium finding. Sonnet: not ready, five must-do items | Sonnet's view is safer. Codex reviewed the code and ran no tests; Sonnet reproduced wrong figures |
+| Week comparison | Haiku: compares with a full previous week. Sonnet: only today's part-day is unfair | Haiku is wrong. The code compares Monday to today with the same weekdays last week (checked) |
+| Customer refunds | Haiku: show as cash out. Antigravity: subtract from money received | Net cash is the same either way. Owner's choice |
+| Date for cash in | Haiku: till session date. The code uses order date | Suggest the payment's own date, which Odoo stores |
+
+## Risks
+- **Double counting when cash in is fixed (found while consolidating; checked).** Closing a till makes Odoo create its own payment records for some takings. Adding all incoming payments to till payments would count those twice. The till-session field can't separate them, because the custom invoice-payment module sets it too.
+- **Filtering by payment type.** Antigravity suggests filtering on the method's type, but Odoo calculates that field instead of storing it. Filter on whether the method has a journal.
+- **Pointing at production (Sonnet; checked).** Settings accept a production database name, and the client allows write calls.
+- **Load on the live shop (Sonnet).** The test database shares a server with production, and identical simultaneous requests aren't merged.
+
+## Missing evidence
+- No figure has been compared with a real Odoo report.
+- The salesperson field and the dedicated Odoo account's permissions are untested on a real database.
+- It isn't known whether the shop uses pay-later, credit notes, blocked invoices or the Expenses app, or how its bank journals are set up.
+- Four of the ten dashboard endpoints have no web-level tests: expenses, payments, vendor bills and cash movement.
 
 ## Recommended next steps
-1. Test on a non-production Odoo database and compare the figures with Odoo's own reports.
-2. Settle the four questions above.
-3. Commit the branch and open a pull request.
-4. Before deploying, create the dedicated Odoo account with read-only access and two-factor login off. Then set the new required settings, `ODOO_DB` and `ODOO_PASSWORD`.
+1. **Owner decisions.** Suggested definitions:
+   - **Cash in:** money received at the till, excluding pay-later, plus customer invoice payments, each counted once.
+   - **Expenses:** vendor bills minus vendor credit notes. Add Expenses-app entries once their posting is understood.
+   - **Ledgers:** subtract credit notes.
+   - **Month:** compare with the same days last month.
+2. **Fix blocked invoices** and add a test. This needs no business decision.
+3. **Add safety guards:** refuse production in test runs, allow only read calls, and keep live tests opt-in.
+4. **Commit the branch,** including the new test files, which aren't in Git yet.
+5. **Implement the agreed definitions** with tests, including one for double counting.
+6. **Test on a non-production database after shop hours,** one request at a time, and compare a closed period with Odoo's own reports.
 
-*Publishing note: this report is pushed to the `agent-handoff` branch on GitHub after this response ends, so I can't confirm delivery here. Any error is recorded in `.claude/handoff-publisher.log`.*
+*Publishing note: this report is pushed to the `agent-handoff` branch after this response ends, so delivery can't be confirmed here. The individual agent reports are not included and stay on the local machine.*
